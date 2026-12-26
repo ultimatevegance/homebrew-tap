@@ -1,6 +1,6 @@
 cask "lidon" do
-  version "1.0.0,100"
-  sha256 "f9028a8799cc4d52b0de76ad3a5b0c53a1b8b22f1b5e7c4be4f03d23ea94e838"
+  version "1.0.1,101"
+  sha256 "7fe5dd673e450b28965c85cf3769b899d8ed4aecd4fb6eca157ed27dc5fd51c2"
 
   url "https://github.com/ultimatevegance/lidon/releases/download/v#{version.csv.first}/LidOn-#{version.csv.first}-#{version.csv.second}-universal.zip"
   name "LidOn"
