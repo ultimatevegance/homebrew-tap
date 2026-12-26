@@ -1,0 +1,59 @@
+name: Update LidOn
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without v (e.g. 1.0.1)
+        required: true
+        type: string
+      build:
+        description: Numeric app build
+        required: true
+        type: string
+      sha256:
+        description: Lowercase SHA-256 of the universal ZIP
+        required: true
+        type: string
+
+permissions: {}
+concurrency: lidon-main
+
+jobs:
+  update:
+    if: >-
+      github.repository == 'ultimatevegance/homebrew-tap' &&
+      github.repository_owner_id == '9568495' &&
+      github.actor_id == github.repository_owner_id &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Verify public release and update cask
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          python3 -I .github/update_lidon.py
+          ruby -c Casks/lidon.rb
+          git diff --check
+      - name: Publish cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          if git diff --quiet -- Casks/lidon.rb; then exit 0; fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore(cask): update LidOn to $VERSION ($BUILD)" \
+              -m "Constraint: Pin the verified public release without rebuilding the app." \
+              -- Casks/lidon.rb
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
